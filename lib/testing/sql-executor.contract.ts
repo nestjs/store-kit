@@ -78,7 +78,7 @@ const DIALECTS: Partial<Record<SqlExecutor['dialect'], DialectCases>> = {
 
 /**
  * The `SqlExecutor` contract as test cases, for any test runner: what an executor for a client the kit doesn't cover
- * (MikroORM, postgres.js...) must do. Statements with their parameters, the rows `execute()` counts (required on
+ * (postgres.js, MikroORM v6...) must do. Statements with their parameters, the rows `execute()` counts (required on
  * MySQL, checked where present on PostgreSQL), transactions that commit and roll back, isolation levels, joining the
  * application's transaction (and refusing its pool or database), the client's own transaction object as a
  * transaction's `native`, transactions that keep to one connection while others run at once, and values that
@@ -99,9 +99,9 @@ const DIALECTS: Partial<Record<SqlExecutor['dialect'], DialectCases>> = {
  *
  * ```ts
  * const cases = sqlExecutorContract(async () => ({
- *   executor: fromMikroOrm(orm),
- *   transaction: (work) => orm.em.transactional((em) => work(em)),
- *   root: orm.em,
+ *   executor: fromPostgresJs(sql),
+ *   transaction: (work) => sql.begin((tx) => work(tx)),
+ *   root: sql,
  * }));
  * for (const c of cases) {
  *   it(c.name, c.run);

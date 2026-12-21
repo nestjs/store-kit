@@ -87,11 +87,11 @@ describe('the MySQL StoreSchema.resolveOptions()', () => {
 
   it('checks the executor, its dialect, migrate and the schema, with messages that name the store', () => {
     expect(() => mysqlNoteSchema.resolveOptions({ executor: {} as SqlExecutor })).toThrow(
-      'MySqlNoteStore: `executor` must be a SqlExecutor, such as fromMysql2(pool), fromDrizzle(db), fromTypeOrm(dataSource), fromPrisma(prisma) or fromKysely(db).',
+      'MySqlNoteStore: `executor` must be a SqlExecutor, such as fromMysql2(pool), fromDrizzle(db), fromTypeOrm(dataSource), fromPrisma(prisma), fromKysely(db) or fromMikroOrm(orm).',
     );
     const postgres = fromPg(new pg.Pool({ connectionString: 'postgres://nobody@127.0.0.1:1/none' }));
     expect(() => mysqlNoteSchema.resolveOptions({ executor: postgres as never })).toThrow(
-      "MySqlNoteStore runs on MySQL, and `executor` is a PostgreSQL executor: import the executor from '@nestjs/notes/mysql' (fromMysql2, fromDrizzle, fromTypeOrm, fromPrisma or fromKysely).",
+      "MySqlNoteStore runs on MySQL, and `executor` is a PostgreSQL executor: import the executor from '@nestjs/notes/mysql' (fromMysql2, fromDrizzle, fromTypeOrm, fromPrisma, fromKysely or fromMikroOrm).",
     );
     const withoutExecute = { dialect: 'mysql', query: executor.query, transaction: executor.transaction, wrapTransaction: executor.wrapTransaction } as SqlExecutor;
     expect(() => mysqlNoteSchema.resolveOptions({ executor: withoutExecute })).toThrow('MySqlNoteStore: `executor` must be a SqlExecutor, such as fromMysql2(pool)');

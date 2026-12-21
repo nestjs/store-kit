@@ -26,8 +26,8 @@ export interface SqlTransaction extends AnySqlTransaction {
 
 /**
  * How a MySQL store reaches its database through the client the application already has: `fromMysql2()`,
- * `fromDrizzle()`, `fromTypeOrm()`, `fromPrisma()` and `fromKysely()` from `@nestjs/store-kit/mysql` make one of a
- * pool or an ORM. Statements take `?` placeholders; `execute()` counts the rows a write touched. A transaction's
+ * `fromDrizzle()`, `fromTypeOrm()`, `fromPrisma()`, `fromKysely()` and `fromMikroOrm()` from `@nestjs/store-kit/mysql`
+ * make one of a pool or an ORM. Statements take `?` placeholders; `execute()` counts the rows a write touched. A transaction's
  * isolation level applies to that transaction alone (`SET TRANSACTION ISOLATION LEVEL` before it starts), never to
  * the connection: the pool is the application's.
  *

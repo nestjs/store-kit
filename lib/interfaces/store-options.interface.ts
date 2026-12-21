@@ -15,8 +15,8 @@ import type { SqlDialect, SqlExecutor } from './sql-executor.interface.js';
 export interface StoreOptions<D extends SqlDialect = SqlDialect> {
   /**
    * How the store reaches the database: an executor of the store's dialect, such as `fromPg(pool)`,
-   * `fromDrizzle(db)`, `fromTypeOrm(dataSource)`, `fromPrisma(prisma)` or `fromKysely(db)` from the store's
-   * `/postgres` subpath. The store's own transactions run on it, and methods that take the application's transaction
+   * `fromDrizzle(db)`, `fromTypeOrm(dataSource)`, `fromPrisma(prisma)`, `fromKysely(db)` or `fromMikroOrm(orm)` from
+   * the store's `/postgres` subpath. The store's own transactions run on it, and methods that take the application's transaction
    * take that client's transaction object.
    */
   executor: SqlExecutor<D>;

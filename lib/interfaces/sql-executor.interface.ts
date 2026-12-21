@@ -106,9 +106,9 @@ export interface SqlTransaction {
 
 /**
  * How a store reaches its database through the client the application already has. `fromPg()`, `fromDrizzle()`,
- * `fromTypeOrm()`, `fromPrisma()` and `fromKysely()` from `@nestjs/store-kit/postgres` make one of a pool or an ORM
- * (`fromMysql2()` and the rest from `@nestjs/store-kit/mysql` on MySQL); anything else can implement it
- * (`sqlExecutorContract()` from `@nestjs/store-kit/testing` checks one). Nothing in it belongs to a store: every
+ * `fromTypeOrm()`, `fromPrisma()`, `fromKysely()` and `fromMikroOrm()` from `@nestjs/store-kit/postgres` make one of
+ * a pool or an ORM (`fromMysql2()` and the rest from `@nestjs/store-kit/mysql` on MySQL); anything else can implement
+ * it (`sqlExecutorContract()` from `@nestjs/store-kit/testing` checks one). Nothing in it belongs to a store: every
  * first-party store of a dialect takes the same executors, and with them the same transaction objects.
  *
  * ```ts
