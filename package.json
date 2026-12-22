@@ -1,6 +1,6 @@
 {
   "name": "@nestjs/store-kit",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Building blocks for the SQL stores that Nest packages ship: executors for pg, mysql2, Drizzle, TypeORM, Prisma, Kysely and MikroORM. Apps don't install it directly.",
   "keywords": [
     "nestjs",
