@@ -16,8 +16,8 @@ import type { SqlExecutor } from './mysql-executor.interface.js';
 export interface StoreOptions extends AnyStoreOptions<'mysql'> {
   /**
    * How the store reaches the database: a MySQL executor, such as `fromMysql2(pool)`, `fromDrizzle(db)`,
-   * `fromTypeOrm(dataSource)`, `fromPrisma(prisma)` or `fromKysely(db)` from the store's `/mysql` subpath. The store's
-   * tables live in its connections' database (the one the pool or ORM connects to); its own transactions run on it,
+   * `fromTypeOrm(dataSource)`, `fromPrisma(prisma)`, `fromKysely(db)` or `fromMikroOrm(orm)` from the store's `/mysql`
+   * subpath. The store's tables live in its connections' database (the one the pool or ORM connects to); its own transactions run on it,
    * and methods that take the application's transaction take that client's transaction object.
    */
   executor: SqlExecutor;

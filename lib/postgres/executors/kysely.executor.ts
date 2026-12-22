@@ -86,7 +86,7 @@ class KyselyExecutor implements SqlExecutor<'postgres'> {
   }
 }
 
-function kyselyTransaction(trx: KyselyLike): SqlTransaction {
+export function kyselyTransaction(trx: KyselyLike): SqlTransaction {
   const raw = trx.withoutPlugins();
   return {
     query: <R extends object>(text: string, params: readonly unknown[] = []) => run<R>(raw, text, params),
@@ -123,7 +123,7 @@ const OTHER_ADAPTERS = new Map([
  * other databases are recognized, by class name up the chain (the dialect is private): a PostgreSQL dialect of any
  * kind, a custom adapter, or names a minifier rewrote are never refused.
  */
-function otherDatabase(db: KyselyLike): string | undefined {
+export function otherDatabase(db: KyselyLike): string | undefined {
   let adapter: unknown;
   try {
     adapter = (db as { getExecutor?(): { adapter?: unknown } }).getExecutor?.()?.adapter;
@@ -140,6 +140,6 @@ function otherDatabase(db: KyselyLike): string | undefined {
   return undefined;
 }
 
-function isKysely(value: unknown): value is KyselyLike {
+export function isKysely(value: unknown): value is KyselyLike {
   return hasMethod(value, 'executeQuery') && hasMethod(value, 'withoutPlugins') && typeof (value as { isTransaction?: unknown }).isTransaction === 'boolean';
 }

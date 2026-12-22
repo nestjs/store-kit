@@ -92,7 +92,7 @@ class KyselyExecutor implements SqlExecutor {
   }
 }
 
-function kyselyTransaction(trx: KyselyMySqlLike): SqlTransaction {
+export function kyselyTransaction(trx: KyselyMySqlLike): SqlTransaction {
   const raw = trx.withoutPlugins();
   return {
     query: <R extends object>(text: string, params: readonly unknown[] = []) => run<R>(raw, text, params),
@@ -130,7 +130,7 @@ const OTHER_ADAPTERS = new Map([
  * databases are recognized, by class name up the chain (the dialect is private): a MySQL dialect of any kind, a custom
  * adapter, or names a minifier rewrote are never refused.
  */
-function otherDatabase(db: KyselyMySqlLike): string | undefined {
+export function otherDatabase(db: KyselyMySqlLike): string | undefined {
   let adapter: unknown;
   try {
     adapter = (db as { getExecutor?(): { adapter?: unknown } }).getExecutor?.()?.adapter;
@@ -147,6 +147,6 @@ function otherDatabase(db: KyselyMySqlLike): string | undefined {
   return undefined;
 }
 
-function isKysely(value: unknown): value is KyselyMySqlLike {
+export function isKysely(value: unknown): value is KyselyMySqlLike {
   return hasMethod(value, 'executeQuery') && hasMethod(value, 'withoutPlugins') && typeof (value as { isTransaction?: unknown }).isTransaction === 'boolean';
 }

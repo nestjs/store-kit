@@ -5,15 +5,17 @@
  * refused), a client in a failed transaction, a connection the server ends in a pool transaction (during a statement
  * and between two), Kysely's plugins, Prisma's transaction limits; and how fromPg() tells a transaction PostgreSQL
  * ended at a statement the work sent through its native: from its COMMIT's reply, no statement more, or, for a client
- * whose replies carry no command tag, with the work runner's statement at the work's end.
+ * whose replies carry no command tag, with the work runner's statement at the work's end. And fromMikroOrm()'s own
+ * transactions, which never join the one MikroORM's context holds.
  */
+import { MikroORM } from '@mikro-orm/postgresql';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { CamelCasePlugin, Kysely, MysqlDialect, PostgresAdapter, PostgresDialect, SqliteDialect, sql } from 'kysely';
 import mysql from 'mysql2/promise';
 import pg from 'pg';
 import { isNotATransactionError as fromTheRoot } from '../../lib/index.js';
 import { isNotATransactionError as fromMysqlEntry } from '../../lib/mysql/index.js';
-import { advisoryLock, fromDrizzle, fromKysely, fromPg, fromPrisma, fromTypeOrm, isNotATransactionError } from '../../lib/postgres/index.js';
+import { advisoryLock, fromDrizzle, fromKysely, fromMikroOrm, fromPg, fromPrisma, fromTypeOrm, isNotATransactionError } from '../../lib/postgres/index.js';
 import { sqlExecutorContract } from '../../lib/testing/index.js';
 import { PrismaClient } from '../fixtures/prisma/generated/client.js';
 import { endPool } from '../support/postgres.js';
@@ -250,6 +252,73 @@ describe('the clients each executor takes', () => {
       expect(() => fromKysely({} as never)).toThrow('fromKysely() takes a Kysely instance, got an object.');
     } finally {
       await db.destroy();
+    }
+  });
+
+  it("fromMikroOrm() takes the MikroORM instance or its global EntityManager, not a transaction's or another database's, and joins only a transaction's EntityManager", async () => {
+    const orm = await MikroORM.init({ clientUrl: database!.url, entities: [], discovery: { warnWhenNoEntities: false }, pool: { max: 2 } });
+    try {
+      expect(await fromMikroOrm(orm.em).query('SELECT 1::text AS one')).toEqual([{ one: '1' }]);
+      const executor = fromMikroOrm(orm);
+      await orm.em.transactional(async (em) => {
+        expect(() => fromMikroOrm(em)).toThrow("fromMikroOrm() takes the MikroORM instance (or its EntityManager), not a transaction's EntityManager");
+        // The global EntityManager resolves MikroORM's context, here this transaction: refused all the same.
+        expect(orm.em.isInTransaction()).toBe(true);
+        expect(() => executor.wrapTransaction(orm.em)).toThrow('Pass the EntityManager your em.transactional() callback receives, not the global one');
+        expect(executor.wrapTransaction(em).native).toBe(em);
+      });
+      expect(() => executor.wrapTransaction(orm)).toThrow('Pass the EntityManager your em.transactional() callback receives, not the MikroORM instance');
+      expect(() => executor.wrapTransaction(orm.em.fork())).toThrow(
+        "The EntityManager isn't in a transaction: pass the one your em.transactional() callback receives, or one after em.begin().",
+      );
+      expect(() => fromMikroOrm({} as never)).toThrow('fromMikroOrm() takes a MikroORM instance (or its EntityManager), got an object.');
+
+      // An EntityManager after em.begin(): joined until it commits or rolls back.
+      const fork = orm.em.fork();
+      await fork.begin();
+      expect(await executor.wrapTransaction(fork).query('SELECT 1::text AS one')).toEqual([{ one: '1' }]);
+      await fork.rollback();
+      expect(() => executor.wrapTransaction(fork)).toThrow("The EntityManager isn't in a transaction");
+
+      // A MikroORM instance of @mikro-orm/mysql, as an application with both might pass by mistake.
+      class BaseMySqlPlatform {}
+      class MySqlPlatform extends BaseMySqlPlatform {}
+      const mysqlEm = { global: true, getConnection() {}, getTransactionContext() {}, transactional() {}, fork() {}, getPlatform: () => new MySqlPlatform() };
+      expect(() => fromMikroOrm({ em: mysqlEm } as never)).toThrow('fromMikroOrm() takes a MikroORM instance of @mikro-orm/postgresql, not a MySQL one.');
+    } finally {
+      await orm.close();
+    }
+  });
+
+  it("fromMikroOrm()'s own transactions never join the application's: a connection of their own, the isolation asked for, committed whatever the application's does", async () => {
+    const orm = await MikroORM.init({ clientUrl: database!.url, entities: [], discovery: { warnWhenNoEntities: false }, pool: { max: 4 } });
+    const session = "SELECT pg_backend_pid()::text AS pid, txid_current()::text AS tx_id, current_setting('transaction_isolation') AS isolation";
+    try {
+      const executor = fromMikroOrm(orm);
+      await expect(
+        orm.em.transactional(async (em) => {
+          const [application] = await executor.wrapTransaction(em).query<{ pid: string; tx_id: string }>(session);
+          // Called inside the application's transaction, where MikroORM's context holds it, as a store's claim would be.
+          const [own] = await executor.transaction(
+            async (tx) => {
+              await tx.query("INSERT INTO orders (id, status) VALUES ('mikro-own', 'placed')");
+              return tx.query<{ pid: string; tx_id: string; isolation: string }>(session);
+            },
+            { isolationLevel: 'repeatable read' },
+          );
+          expect(own!.pid).not.toBe(application!.pid);
+          expect(own!.tx_id).not.toBe(application!.tx_id);
+          expect(own!.isolation).toBe('repeatable read');
+          await executor.wrapTransaction(em).query("INSERT INTO orders (id, status) VALUES ('mikro-application', 'placed')");
+          throw new Error('the application rolls back');
+        }),
+      ).rejects.toThrow('the application rolls back');
+      expect((await database!.admin.query("SELECT id FROM orders WHERE id LIKE 'mikro-%' ORDER BY id")).rows).toEqual([{ id: 'mikro-own' }]);
+
+      // Bound, not formatted into the SQL as em.execute() does: a quote or a ? in a value is the value.
+      expect(await executor.query('SELECT $1::text AS a, $2::text AS b', ["it's", '?'])).toEqual([{ a: "it's", b: '?' }]);
+    } finally {
+      await orm.close();
     }
   });
 });
