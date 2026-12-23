@@ -48,6 +48,8 @@ A `SqlTransaction` carries the client's own transaction object as its `native` (
 
 `fromMikroOrm()` takes a MikroORM v7 instance (`@mikro-orm/postgresql`, or `@mikro-orm/mysql` and `@mikro-orm/mariadb` from `/mysql`) or its global `EntityManager`, and runs a store's statements through MikroORM's Kysely client on the write connection, with their parameters bound. MikroORM keeps the application's transaction in its context, and `em.transactional()` joins it (as a savepoint, by default): the executor never does. A store method takes the application's transaction only as the `EntityManager` the application passes it (`{ transaction: em }`, the one `em.transactional()` hands its callback), never the global one, which resolves the context; and a store's own transactions run on a fork with `REQUIRES_NEW`, on a connection of their own, at the isolation level they ask for, wherever they're called from.
 
+The executor imports `kysely`, an optional peer dependency of the kit, to send the statements, and finds the copy MikroORM installs: npm hoists it, and pnpm links it as the kit's peer. A layout that keeps it out of the kit's reach, such as pnpm 8 with `hoist=false`, fails the first statement with `ERR_MODULE_NOT_FOUND` for `kysely`; add `kysely` to the application's own dependencies there.
+
 ## MariaDB
 
 A MySQL store runs on MariaDB once its `StoreSchema` says so (`mariadb: true`); without it, the store refuses MariaDB at startup. The store's readiness then reports the server it found (`readiness.server`: `'mysql'` or `'mariadb'`), for a statement that has to differ between the two. `fromTypeOrm()` takes a DataSource of type `'mariadb'`, and the command line reaches MariaDB through a `mysql://` URL.
